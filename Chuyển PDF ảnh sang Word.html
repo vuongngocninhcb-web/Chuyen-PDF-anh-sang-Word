@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuyển PDF, ảnh sang Word</title>
+<meta name="claude:search" content="Công cụ chuyển file PDF và ảnh chụp văn bản sang Word hoặc văn bản thuần, nhận dạng chữ tiếng Việt (OCR). Người dùng nạp PDF hoặc ảnh, chọn cách nhận dạng, sửa kết quả rồi tải file .docx trình bày Times New Roman hoặc sao chép văn bản. Giao diện hai cột: danh sách trang bên trái, kết quả bên phải, dải tiêu đề màu đỏ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141012);--ink:light-dark(#1a1414,#f2ecea);--mute:light-dark(#6b5f5f,#b5a9a7);--line:light-dark(#e6dcdc,#3a2f30);--card:light-dark(#faf6f5,#1d1719);--red:#a50f15;--band:light-dark(#a50f15,#5c0a0e);--gold:#e3a600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--band);color:#fff;padding:22px 16px 20px}
+header div{max-width:1240px;margin:auto}
+h1{font-size:clamp(26px,4.4vw,40px);line-height:1.05;margin:0 0 6px;font-weight:800}
+header p{margin:0;opacity:.9;max-width:70ch}
+</style>
+<header><div>
+<h1>Chuyển PDF, ảnh chụp sang Word</h1>
+<p>Nhận dạng chữ tiếng Việt từ file PDF hoặc ảnh chụp văn bản, sửa trực tiếp, tải về file Word trình bày theo Hướng dẫn 05-HD/VPTW hoặc sao chép văn bản thuần.</p>
+</div></header>
+
+<style>
+main{max-width:1240px;margin:auto;padding:18px 16px 40px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:20px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+section{min-width:0}
+h2{font-size:17px;margin:0 0 10px}
+.drop{border:2px dashed var(--red);border-radius:10px;padding:22px 14px;text-align:center;background:var(--card);cursor:pointer}
+.drop.on{background:light-dark(#fde9e9,#3a1416)}
+.drop b{display:block;font-size:17px}
+.drop span{color:var(--mute);font-size:14px}
+#list{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;max-height:360px;overflow:auto}
+#list li{border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--card);font-size:13px}
+#list canvas{width:100%;height:120px;object-fit:contain;display:block;background:#fff;border-radius:4px}
+#list .n{display:block;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .st{color:var(--mute)}
+#list .st.ok{color:#1d7a33}
+#list .act{display:flex;gap:4px}
+#list .act button{flex:1;min-height:32px;padding:0;font-size:13px}
+.empty{color:var(--mute);font-size:14px;margin:10px 0 0}
+fieldset{border:1px solid var(--line);border-radius:10px;margin:16px 0 0;padding:10px 14px 12px}
+legend{font-weight:700;padding:0 6px}
+label{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:15px}
+label input{margin-top:4px;width:18px;height:18px;accent-color:var(--red)}
+label small{display:block;color:var(--mute);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
+.row select{min-height:40px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;font-size:16px}
+button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 16px;cursor:pointer;font-weight:500}
+button:focus-visible,select:focus-visible,textarea:focus-visible,.drop:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.p{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+.go{display:flex;gap:10px;margin-top:16px}
+.go button{flex:1}
+</style>
+<main>
+<section>
+<h2>1. Nạp file</h2>
+<div class="drop" id="drop" tabindex="0" role="button">
+<b>Chọn hoặc kéo thả file vào đây</b>
+<span>PDF, JPG, PNG, WEBP; chọn được nhiều file, mỗi ảnh là một trang</span>
+</div>
+<input type="file" id="fi" accept="application/pdf,image/*" multiple hidden>
+<ul id="list"></ul>
+<p class="empty" id="empty">Chưa có trang nào.</p>
+
+<fieldset>
+<legend>2. Cách nhận dạng</legend>
+<label><input type="radio" name="eng" value="claude" id="engC"><span>Claude <small id="engCnote">Chính xác cao, giữ bố cục, bảng. Chỉ dùng được khi mở ứng dụng trên claude.ai.</small></span></label>
+<label><input type="radio" name="eng" value="tess" id="engT"><span>Tesseract trên máy <small>Miễn phí, cần mạng lần đầu để tải bộ nhận dạng tiếng Việt; ảnh mờ dễ sai dấu.</small></span></label>
+<div class="row" id="accRow"><span>Mức nhận dạng Claude:</span>
+<select id="acc"><option value="default">Tiêu chuẩn</option><option value="complex">Kỹ (chậm hơn, cho bản mờ, chữ tay)</option></select></div>
+<label><input type="checkbox" id="useLayer" checked><span>Lấy lớp chữ có sẵn trong PDF nếu có <small>Nhanh và đúng tuyệt đối với PDF xuất từ Word; tự bỏ qua bản scan hoặc phông TCVN3 lỗi.</small></span></label>
+<label><input type="checkbox" id="join" checked><span>Nối các dòng bị ngắt thành đoạn <small>Áp dụng cho lớp chữ PDF và Tesseract.</small></span></label>
+</fieldset>
+
+<fieldset>
+<legend>3. Trình bày file Word</legend>
+<div class="row"><span>Cỡ chữ:</span><select id="fs"><option>14</option><option>15</option><option>13</option></select>
+<span>Giãn dòng (Exactly):</span><select id="ls"><option>18</option><option>20</option><option>22</option></select></div>
+<label><input type="checkbox" id="pb" checked><span>Ngắt trang Word theo trang gốc</span></label>
+<label><input type="checkbox" id="pn" checked><span>Đánh số trang ở giữa phía trên, bỏ trang đầu</span></label>
+</fieldset>
+
+<div class="go">
+<button class="p" id="run" disabled>Nhận dạng</button>
+<button id="stop" disabled>Dừng</button>
+<button id="clear">Xoá hết</button>
+</div>
+</section>
+
+<style>
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s}
+#status{margin:8px 0 12px;font-size:15px;color:var(--mute);min-height:1.5em}
+#status.err{color:#c0262d}
+textarea{width:100%;min-height:62vh;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--card);font:16px/1.6 "Times New Roman",Times,serif;resize:vertical}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.tools button{flex:1 1 150px}
+details{border-top:1px solid var(--line);padding-top:10px;font-size:14px;color:var(--mute)}
+details summary{cursor:pointer;color:var(--ink);font-weight:500;min-height:32px}
+details code{background:var(--card);padding:1px 4px;border-radius:4px;color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+<section>
+<h2>4. Kết quả (sửa trực tiếp được)</h2>
+<div class="bar"><i id="prog"></i></div>
+<div id="status" aria-live="polite">Nạp file rồi bấm Nhận dạng.</div>
+<textarea id="out" spellcheck="false" placeholder="Văn bản nhận dạng sẽ hiện ở đây."></textarea>
+<div class="tools">
+<button class="p" id="dl" disabled>Tải file Word (.docx)</button>
+<button id="cp" disabled>Sao chép văn bản thuần</button>
+</div>
+<details>
+<summary>Quy ước đánh dấu trong ô kết quả</summary>
+<p>Các ký hiệu sau được chuyển thành định dạng khi tải Word và bị bỏ đi khi sao chép văn bản thuần:</p>
+<p><code>[C]</code> đầu dòng: căn giữa; <code>[R]</code>: căn phải; <code>**chữ**</code>: in đậm; <code>*chữ*</code>: in nghiêng; dòng bắt đầu bằng <code>|</code>: bảng; dòng <code>[AN-VIEN]</code> đặt trước bảng: bảng không kẻ viền (dùng cho phần tên cơ quan, tiêu đề, chữ ký); <code>&lt;br&gt;</code> trong ô: xuống dòng; dòng <code>=== Trang 2 ===</code>: ngắt trang.</p>
+<p>Kết quả nhận dạng cần được đối chiếu với bản gốc trước khi sử dụng, nhất là số liệu, số ký hiệu và tên riêng.</p>
+</details>
+</section>
+</main>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const pages = [];
+let sample = null, downloads = null, busy = false, stopFlag = false, abortCtl = null, tessWorker = null, tessProg = null, uid = 0;
+
+const PROMPT = `Bạn là công cụ nhận dạng chữ (OCR) cho văn bản hành chính tiếng Việt. Hãy chép lại chính xác toàn bộ chữ có trong ảnh trang văn bản đính kèm.
+Yêu cầu:
+1. Giữ nguyên từng chữ, dấu thanh, chính tả, viết hoa, số liệu, số ký hiệu, ngày tháng như trong ảnh. Không sửa lỗi, không thêm, không bớt, không tóm tắt, không giải thích.
+2. Mỗi đoạn văn viết trên một dòng: nối các dòng bị xuống dòng do hết khổ giấy thành một đoạn. Giữ ký hiệu đầu đoạn như "-", "+", "a)", "1.".
+3. Dòng căn giữa thêm tiền tố "[C] ", dòng căn phải thêm tiền tố "[R] ".
+4. Chữ in đậm đặt trong **...**, chữ in nghiêng đặt trong *...*.
+5. Bảng trình bày dạng bảng Markdown (| ô | ô |, có dòng phân cách |---|---|); ô có nhiều dòng thì ngăn cách các dòng bằng <br>; ô căn giữa thêm "[C] " ở đầu nội dung ô.
+6. Phần đầu văn bản chia hai cột (bên trái tên cơ quan, số ký hiệu; bên phải tiêu đề "ĐẢNG CỘNG SẢN VIỆT NAM" hoặc Quốc hiệu, địa danh ngày tháng) trình bày thành bảng Markdown 2 cột và đặt một dòng "[AN-VIEN]" ngay trước bảng. Phần nơi nhận và chữ ký chia hai cột cũng làm như vậy.
+7. Bỏ qua con dấu, chữ ký tay, hình trang trí, số trang đứng riêng. Chữ không đọc được ghi [?].
+8. Chỉ trả về nội dung đã chép, không có lời dẫn, không đặt trong khối mã.`;
+
+const toastEl = $('#toast'); let tT;
+function toast(m){ toastEl.textContent = m; toastEl.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => toastEl.classList.remove('on'), 2600); }
+function status(m, err){ const s = $('#status'); s.textContent = m; s.classList.toggle('err', !!err); }
+function prog(x){ $('#prog').style.width = Math.max(0, Math.min(1, x)) * 100 + '%'; }
+
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* ---------- Nạp file ---------- */
+const drop = $('#drop'), fi = $('#fi');
+drop.addEventListener('click', () => fi.click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); } });
+fi.addEventListener('change', () => { addFiles([...fi.files]); fi.value = ''; });
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
+
+async function addFiles(files){
+  for (const f of files) {
+    try {
+      if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
+        if (!window.pdfjsLib) { status('Chưa tải được thư viện đọc PDF, kiểm tra kết nối mạng.', true); continue; }
+        status('Đang mở ' + f.name + '...');
+        const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+        for (let i = 1; i <= doc.numPages; i++) {
+          const page = await doc.getPage(i);
+          pages.push({ id: ++uid, kind: 'pdf', page, name: f.name, sub: 'tr. ' + i, rot: 0, text: '', done: false, base: f.name.replace(/\.[^.]+$/, '') });
+        }
+      } else if (f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif|bmp|heic)$/i.test(f.name)) {
+        const img = await loadImg(f);
+        pages.push({ id: ++uid, kind: 'img', img, name: f.name, sub: '', rot: 0, text: '', done: false, base: f.name.replace(/\.[^.]+$/, '') });
+      } else status('Bỏ qua ' + f.name + ': không phải PDF hoặc ảnh.', true);
+    } catch (e) {
+      status('Không mở được ' + f.name + (/heic/i.test(f.name) ? ' (trình duyệt không đọc được HEIC, hãy đổi sang JPG).' : ': ' + (e.message || e)), true);
+    }
+  }
+  renderList();
+  if (pages.length) status('Đã nạp ' + pages.length + ' trang. Bấm Nhận dạng.');
+}
+function loadImg(f){
+  return new Promise((ok, no) => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error('ảnh lỗi')); im.src = u; });
+}
+
+/* ---------- Vẽ trang ---------- */
+async function render(p, maxSide){
+  if (p.kind === 'pdf') {
+    const rot = (p.page.rotate + p.rot) % 360;
+    const v1 = p.page.getViewport({ scale: 1, rotation: rot });
+    const vp = p.page.getViewport({ scale: maxSide / Math.max(v1.width, v1.height), rotation: rot });
+    const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    await p.page.render({ canvasContext: g, viewport: vp }).promise;
+    return cv;
+  }
+  const w = p.img.naturalWidth, h = p.img.naturalHeight, s = Math.min(1, maxSide / Math.max(w, h));
+  const W = Math.round(w * s), H = Math.round(h * s), r = p.rot;
+  const cv = document.createElement('canvas'); cv.width = r % 180 ? H : W; cv.height = r % 180 ? W : H;
+  const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+  g.translate(cv.width / 2, cv.height / 2); g.rotate(r * Math.PI / 180); g.drawImage(p.img, -W / 2, -H / 2, W, H);
+  return cv;
+}
+
+const list = $('#list');
+function renderList(){
+  list.textContent = '';
+  pages.forEach((p, i) => {
+    const li = document.createElement('li');
+    const holder = document.createElement('canvas'); li.append(holder);
+    const n = document.createElement('span'); n.className = 'n'; n.textContent = (i + 1) + '. ' + p.name + (p.sub ? ' · ' + p.sub : ''); n.title = n.textContent; li.append(n);
+    const st = document.createElement('span'); st.className = 'n st' + (p.done ? ' ok' : ''); st.id = 'st' + p.id; st.textContent = p.done ? 'Đã nhận dạng' : 'Chưa nhận dạng'; li.append(st);
+    const act = document.createElement('div'); act.className = 'act';
+    const b1 = document.createElement('button'); b1.textContent = 'Xoay'; b1.title = 'Xoay 90 độ'; b1.onclick = () => { if (busy) return; p.rot = (p.rot + 90) % 360; p.done = false; renderList(); };
+    const b2 = document.createElement('button'); b2.textContent = 'Xoá'; b2.onclick = () => { if (busy) return; pages.splice(pages.indexOf(p), 1); renderList(); };
+    act.append(b1, b2); li.append(act); list.append(li);
+    render(p, 240).then(cv => { holder.replaceWith(cv); }).catch(() => {});
+  });
+  $('#empty').hidden = pages.length > 0;
+  $('#run').disabled = busy || !pages.length;
+}
+$('#clear').onclick = () => { if (busy) return; pages.length = 0; renderList(); $('#out').value = ''; updOut(); prog(0); status('Nạp file rồi bấm Nhận dạng.'); };
+
+/* ---------- Lớp chữ PDF ---------- */
+async function pdfText(page){
+  const tc = await page.getTextContent(), lines = [];
+  for (const it of tc.items) {
+    if (!it.str) continue;
+    const y = it.transform[5], x = it.transform[4], h = Math.abs(it.transform[3]) || it.height || 10;
+    let L = lines.find(l => Math.abs(l.y - y) < Math.max(h, l.h) * 0.5);
+    if (!L) { L = { y, h, parts: [] }; lines.push(L); }
+    L.parts.push({ x, s: it.str, w: it.width || 0 });
+  }
+  lines.sort((a, b) => b.y - a.y);
+  const out = []; let prev = null;
+  for (const L of lines) {
+    L.parts.sort((a, b) => a.x - b.x);
+    let s = '', end = null;
+    for (const q of L.parts) {
+      if (end !== null && q.x - end > L.h * 0.25 && !/\s$/.test(s) && !/^\s/.test(q.s)) s += ' ';
+      s += q.s; end = q.x + q.w;
+    }
+    s = s.replace(/\s+/g, ' ').trim();
+    if (!s) continue;
+    if (prev && prev.y - L.y > L.h * 1.9) out.push('');
+    out.push(s); prev = L;
+  }
+  return out.join('\n');
+}
+function garbled(t){
+  const n = t.replace(/\s/g, '').length; if (!n) return true;
+  const bad = (t.match(/[¸µ¶·¹¨¾»¼½Æ©ÇÊËÌ®§¦ª«¬¯±²³´º¿]/g) || []).length;
+  return bad / n > 0.02 || (t.match(/\ufffd/g) || []).length > 3;
+}
+const isLower = c => c && c === c.toLowerCase() && c !== c.toUpperCase();
+function joinLines(t){
+  return t.split(/\n\s*\n/).map(par => {
+    const ls = par.split('\n').map(s => s.trim()).filter(Boolean), out = [];
+    for (const l of ls) {
+      const last = out[out.length - 1];
+      if (last && !/[.:;!?]$/.test(last) && (isLower(l[0]) || /^[\d(“"]/.test(l) && !/^\d+[.)]\s/.test(l))) out[out.length - 1] = last + ' ' + l;
+      else out.push(l);
+    }
+    return out.join('\n');
+  }).join('\n');
+}
+
+/* ---------- Nhận dạng ---------- */
+async function claudeOCR(cv, onText){
+  const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9));
+  abortCtl = new AbortController();
+  const res = await sample(PROMPT, { images: [blob], modelTier: $('#acc').value, signal: abortCtl.signal, onText: ({ text }) => onText(text) });
+  return res.text || '';
+}
+function loadScript(src){
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('không tải được ' + src)); document.head.append(s); });
+}
+async function tessOCR(cv){
+  if (!window.Tesseract) { status('Đang tải bộ nhận dạng Tesseract...'); await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'); }
+  if (!tessWorker) {
+    status('Đang tải dữ liệu tiếng Việt (lần đầu mất khoảng 10-30 giây)...');
+    tessWorker = await Tesseract.createWorker('vie', 1, { logger: m => { if (m.status === 'recognizing text' && tessProg) tessProg(m.progress); } });
+  }
+  const { data } = await tessWorker.recognize(cv);
+  return data.text || '';
+}
+const clean = t => t.replace(/^```[a-z]*\s*\n?/i, '').replace(/\n?```\s*$/, '').trim();
+
+function compose(){
+  const multi = pages.length > 1;
+  $('#out').value = pages.filter(p => p.text).map(p => (multi ? '=== Trang ' + (pages.indexOf(p) + 1) + ' ===\n' : '') + p.text).join('\n\n');
+  updOut();
+}
+function updOut(){ const has = $('#out').value.trim().length > 0; $('#dl').disabled = !has; $('#cp').disabled = !has; }
+$('#out').addEventListener('input', updOut);
+
+$('#run').onclick = async () => {
+  if (busy || !pages.length) return;
+  const eng = document.querySelector('input[name=eng]:checked').value;
+  if (eng === 'claude' && !sample) { status('Chế độ Claude chỉ chạy khi mở ứng dụng trên claude.ai. Hãy chọn Tesseract.', true); return; }
+  busy = true; stopFlag = false; $('#run').disabled = true; $('#stop').disabled = false;
+  const useLayer = $('#useLayer').checked, join = $('#join').checked, n = pages.length;
+  let errMsg = '';
+  for (let i = 0; i < n && !stopFlag; i++) {
+    const p = pages[i], st = document.getElementById('st' + p.id);
+    if (p.done && p.text) { prog((i + 1) / n); continue; }
+    const set = m => { if (st) { st.textContent = m; st.className = 'n st'; } };
+    status('Đang xử lý trang ' + (i + 1) + '/' + n + '...'); prog(i / n);
+    try {
+      let t = '';
+      if (useLayer && p.kind === 'pdf') {
+        t = await pdfText(p.page);
+        if (garbled(t) || t.replace(/\s/g, '').length < 30) t = ''; else if (join) t = joinLines(t);
+        if (t) set('Lấy lớp chữ PDF');
+      }
+      if (!t) {
+        if (eng === 'claude') {
+          set('Claude đang đọc...');
+          const cv = await render(p, 2000);
+          t = clean(await claudeOCR(cv, txt => { p.text = clean(txt); compose(); }));
+        } else {
+          set('Tesseract đang đọc...');
+          const cv = await render(p, 3000);
+          tessProg = x => prog((i + x) / n);
+          t = await tessOCR(cv); tessProg = null;
+          status('Đang xử lý trang ' + (i + 1) + '/' + n + '...');
+          if (join) t = joinLines(t);
+        }
+      }
+      p.text = t.trim(); p.done = true; compose();
+      if (st) { st.textContent = 'Đã nhận dạng'; st.className = 'n st ok'; }
+    } catch (e) {
+      if (st) st.textContent = 'Lỗi';
+      const code = e && e.code;
+      if (stopFlag || (e && e.name === 'AbortError')) break;
+      if (code === 'rate_limited') { errMsg = 'Claude đang giới hạn lượt dùng, hãy chờ ít phút rồi bấm Nhận dạng để làm tiếp các trang còn lại.'; break; }
+      if (code === 'not_granted' || code === 'unavailable' || code === 'capability_disabled') { errMsg = 'Không dùng được Claude trong lần mở này. Hãy chọn Tesseract.'; sample = null; setEngine(); break; }
+      if (eng === 'tess' && !window.Tesseract) { errMsg = 'Không tải được Tesseract. Chế độ này cần mở file HTML trên máy tính có mạng.'; break; }
+      errMsg = 'Trang ' + (i + 1) + ' lỗi: ' + ((e && e.message) || e) + '. Bấm Nhận dạng để thử lại trang lỗi.';
+    }
+  }
+  busy = false; abortCtl = null; $('#stop').disabled = true; $('#run').disabled = !pages.length;
+  const doneN = pages.filter(p => p.done).length;
+  if (errMsg) status(errMsg, true);
+  else if (stopFlag) status('Đã dừng. Đã nhận dạng ' + doneN + '/' + n + ' trang; bấm Nhận dạng để làm tiếp.');
+  else { prog(1); status('Hoàn thành ' + doneN + '/' + n + ' trang. Đối chiếu bản gốc, sửa nếu cần rồi tải Word.'); }
+};
+$('#stop').onclick = () => { stopFlag = true; if (abortCtl) abortCtl.abort(); status('Đang dừng...'); };
+
+/* ---------- Văn bản thuần ---------- */
+function plain(t){
+  return t.split('\n').filter(l => !/^\s*\[AN-VIEN\]\s*$/.test(l) && !/^=== Trang \d+ ===$/.test(l.trim()))
+    .filter(l => !/^\s*\|?\s*:?-{2,}/.test(l) || !l.includes('|'))
+    .map(l => {
+      if (/^\s*\|/.test(l)) l = l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim().replace(/^\[[CR]\]\s*/, '')).join('\t');
+      return l.replace(/^\s*\[[CR]\]\s*/, '').replace(/<br\s*\/?>/gi, ' ').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*\s][^*]*)\*/g, '$1');
+    }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+$('#cp').onclick = async () => {
+  const t = plain($('#out').value);
+  try { await navigator.clipboard.writeText(t); toast('Đã sao chép văn bản.'); }
+  catch (e) { const ta = $('#out'); ta.focus(); ta.select(); toast('Trình duyệt chặn sao chép tự động, hãy bấm Ctrl+C.'); }
+};
+
+/* ---------- Tạo file Word ---------- */
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const run = (t, p) => t ? `<w:r>${p ? '<w:rPr>' + p + '</w:rPr>' : ''}<w:t xml:space="preserve">${esc(t)}</w:t></w:r>` : '';
+function runs(s){
+  const re = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*)/g; let out = '', last = 0, m;
+  while ((m = re.exec(s))) {
+    out += run(s.slice(last, m.index));
+    out += m[0].startsWith('**') ? run(m[0].slice(2, -2), '<w:b/><w:bCs/>') : run(m[0].slice(1, -1), '<w:i/><w:iCs/>');
+    last = re.lastIndex;
+  }
+  return out + run(s.slice(last));
+}
+function para(line, cell){
+  let jc = '', s = line;
+  const m = s.match(/^\s*\[(C|R)\]\s*/);
+  if (m) { jc = m[1] === 'C' ? 'center' : 'right'; s = s.slice(m[0].length); }
+  const sp = cell ? '<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>' : '';
+  const ind = (jc || cell) ? '<w:ind w:firstLine="0"/>' : '';
+  const j = jc ? `<w:jc w:val="${jc}"/>` : (cell ? '<w:jc w:val="left"/>' : '');
+  return `<w:p>${sp || ind || j ? '<w:pPr>' + sp + ind + j + '</w:pPr>' : ''}${runs(s.trim())}</w:p>`;
+}
+function table(rows, hidden){
+  const cells = rows.map(r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim()));
+  const nc = Math.max(...cells.map(r => r.length)), W = 9354, cw = Math.floor(W / nc);
+  const b = hidden ? 'none' : 'single', bs = hidden ? '' : ' w:sz="4" w:space="0" w:color="000000"';
+  const borders = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(k => `<w:${k} w:val="${b}"${bs}/>`).join('');
+  let x = `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borders}</w:tblBorders><w:tblLayout w:type="autofit"/></w:tblPr><w:tblGrid>${('<w:gridCol w:w="' + cw + '"/>').repeat(nc)}</w:tblGrid>`;
+  for (const r of cells) {
+    x += '<w:tr>';
+    for (let i = 0; i < nc; i++) {
+      const c = r[i] || '';
+      let pre = ''; const m = c.match(/^\[(C|R)\]\s*/); if (m) pre = '[' + m[1] + '] ';
+      const ps = c.replace(/^\[(C|R)\]\s*/, '').split(/<br\s*\/?>/i).map(l => para(/^\[(C|R)\]/.test(l.trim()) ? l : pre + l, true)).join('');
+      x += `<w:tc><w:tcPr><w:tcW w:w="${cw}" w:type="dxa"/></w:tcPr>${ps || '<w:p/>'}</w:tc>`;
+    }
+    x += '</w:tr>';
+  }
+  return x + '</w:tbl>';
+}
+function bodyXml(t, pb){
+  const L = t.split('\n'); let x = '', i = 0, firstMarker = true, hide = false;
+  while (i < L.length) {
+    const l = L[i];
+    if (/^=== Trang \d+ ===$/.test(l.trim())) { if (pb && !firstMarker) x += '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; firstMarker = false; i++; continue; }
+    if (/^\s*\[AN-VIEN\]\s*$/.test(l)) { hide = true; i++; continue; }
+    if (/^\s*\|/.test(l)) {
+      const rows = [];
+      while (i < L.length && /^\s*\|/.test(L[i])) { if (!/^\s*\|?[\s:|-]+$/.test(L[i]) || !/-/.test(L[i])) rows.push(L[i]); i++; }
+      if (rows.length) x += table(rows, hide) + '<w:p><w:pPr><w:spacing w:after="0"/></w:pPr></w:p>';
+      hide = false; continue;
+    }
+    hide = false;
+    if (l.trim()) x += para(l, false);
+    i++;
+  }
+  return x;
+}
+const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"';
+async function buildDocx(t){
+  const fs = +$('#fs').value, ls = +$('#ls').value, pn = $('#pn').checked, pb = $('#pb').checked;
+  const z = new JSZip();
+  z.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/><Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/></Types>`);
+  z.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  z.file('word/_rels/document.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header2.xml"/></Relationships>`);
+  z.file('word/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="${fs * 2}"/><w:szCs w:val="${fs * 2}"/><w:lang w:val="vi-VN" w:eastAsia="en-US" w:bidi="ar-SA"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="120" w:line="${ls * 20}" w:lineRule="exact"/><w:ind w:firstLine="567"/><w:jc w:val="both"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style></w:styles>`);
+  const pageField = `<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>2</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>`;
+  const emptyHdr = '<w:p><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/></w:pPr></w:p>';
+  z.file('word/header1.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}>${pn ? pageField : emptyHdr}</w:hdr>`);
+  z.file('word/header2.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:hdr ${NS}>${emptyHdr}</w:hdr>`);
+  const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:headerReference w:type="first" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="850" w:bottom="1134" w:left="1701" w:header="567" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>`;
+  z.file('word/document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${NS}><w:body>${bodyXml(t, pb)}<w:p/>${sect}</w:body></w:document>`);
+  return z.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+async function saveFile(name, blob){
+  if (downloads) {
+    try { const r = await downloads.save({ filename: name, data: blob }); if (r && r.status === 'saved') toast('Đã lưu ' + name); }
+    catch (e) { if (e && e.code === 'declined') return; toast('Không lưu được file: ' + ((e && e.message) || e)); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000);
+  toast('Đã tạo ' + name);
+}
+$('#dl').onclick = async () => {
+  if (!window.JSZip) { status('Chưa tải được thư viện tạo file Word, kiểm tra kết nối mạng.', true); return; }
+  const t = $('#out').value; if (!t.trim()) return;
+  const base = (pages[0] && pages[0].base) || 'Van ban nhan dang';
+  const name = base.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + '.docx';
+  try { await saveFile(name, await buildDocx(t)); } catch (e) { status('Lỗi tạo file Word: ' + ((e && e.message) || e), true); }
+};
+
+/* ---------- Chế độ Claude (khi mở trên claude.ai) ---------- */
+function setEngine(){
+  const c = $('#engC'), t = $('#engT');
+  c.disabled = !sample;
+  $('#engCnote').textContent = sample ? 'Chính xác cao, giữ bố cục, bảng; dùng hạn mức Claude của bạn.' : 'Chính xác cao, giữ bố cục, bảng. Chỉ dùng được khi mở ứng dụng trên claude.ai.';
+  if (!sample && c.checked) t.checked = true;
+  if (sample && !c.checked && !t.dataset.user) c.checked = true;
+  if (!c.checked && !t.checked) t.checked = true;
+  $('#accRow').hidden = !c.checked;
+}
+document.querySelectorAll('input[name=eng]').forEach(r => r.addEventListener('change', () => { $('#engT').dataset.user = '1'; setEngine(); }));
+setEngine();
+async function initClaude(){
+  const C = window.claude; if (!C || typeof C.use !== 'function') return false;
+  try { const s = await C.use('sample'); if (s) { let ok = true; try { const lim = await s.limits(); ok = !!(lim && lim.images); } catch (e) {} if (ok) sample = s; } } catch (e) {}
+  try { downloads = await C.use('downloads'); } catch (e) {}
+  setEngine(); return true;
+}
+initClaude().then(f => { if (!f) window.addEventListener('load', () => setTimeout(initClaude, 300)); });
+}
+</script>
+</body>
+</html>
